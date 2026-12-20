@@ -1,0 +1,79 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "title": "LumaEast found",
+        "description": "A TV with LumaEast was found at {host}. Continue, and a six-digit code appears on the TV."
+      },
+      "user": {
+        "title": "Add LumaEast",
+        "description": "Enter the TV's address. On the TV, turn on Settings › System › Phone & web settings › Phone link first.",
+        "data": {
+          "host": "Address of the TV",
+          "port": "Port"
+        }
+      },
+      "pair": {
+        "title": "Code from the TV",
+        "description": "Type the six-digit code shown on the TV.",
+        "data": {
+          "code": "Code"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The TV did not answer. Is it on, with the phone link on?",
+      "invalid_code": "That code does not match. Try again.",
+      "code_expired": "The code ran out. A new one is now on the TV."
+    },
+    "abort": {
+      "already_configured": "This TV is already added.",
+      "cannot_connect": "The TV did not answer. Is it on, with the phone link on?",
+      "not_lumaeast": "This is not a LumaEast TV."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Notes on the TV",
+        "data": {
+          "sender": "Sender name",
+          "popup": "Show large for a moment",
+          "hours": "Stay on Home for (hours)"
+        },
+        "data_description": {
+          "sender": "Shown under each note. A notification's title replaces it for that note."
+        }
+      }
+    }
+  },
+  "services": {
+    "send_note": {
+      "name": "Send note",
+      "description": "Puts a note on the TV's Home screen.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "The note."
+        },
+        "sender": {
+          "name": "Sender",
+          "description": "Who it is from, shown under the note."
+        },
+        "popup": {
+          "name": "Show large",
+          "description": "Also shows it large across the screen for a moment."
+        },
+        "hours": {
+          "name": "Hours",
+          "description": "How long it stays on Home."
+        },
+        "keep": {
+          "name": "Keep on screen",
+          "description": "Stays until deleted on the TV."
+        }
+      }
+    }
+  }
+}

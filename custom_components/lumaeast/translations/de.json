@@ -1,0 +1,79 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "title": "LumaEast gefunden",
+        "description": "Ein Fernseher mit LumaEast wurde unter {host} gefunden. Weiter, dann erscheint ein sechsstelliger Code auf dem Fernseher."
+      },
+      "user": {
+        "title": "LumaEast hinzufügen",
+        "description": "Gib die Adresse des Fernsehers ein. Schalte am Fernseher zuerst Einstellungen › System › Handy- & Web-Einstellungen › Handy-Link ein.",
+        "data": {
+          "host": "Adresse des Fernsehers",
+          "port": "Port"
+        }
+      },
+      "pair": {
+        "title": "Code vom Fernseher",
+        "description": "Gib den sechsstelligen Code ein, der auf dem Fernseher steht.",
+        "data": {
+          "code": "Code"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der Fernseher antwortet nicht. Ist er an, mit eingeschaltetem Handy-Link?",
+      "invalid_code": "Der Code passt nicht. Versuch es noch einmal.",
+      "code_expired": "Der Code ist abgelaufen. Auf dem Fernseher steht jetzt ein neuer."
+    },
+    "abort": {
+      "already_configured": "Dieser Fernseher ist schon hinzugefügt.",
+      "cannot_connect": "Der Fernseher antwortet nicht. Ist er an, mit eingeschaltetem Handy-Link?",
+      "not_lumaeast": "Das ist kein LumaEast-Fernseher."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Notizen auf dem Fernseher",
+        "data": {
+          "sender": "Absendername",
+          "popup": "Kurz groß anzeigen",
+          "hours": "Bleibt auf Home (Stunden)"
+        },
+        "data_description": {
+          "sender": "Steht unter jeder Notiz. Der Titel einer Benachrichtigung ersetzt ihn für diese Notiz."
+        }
+      }
+    }
+  },
+  "services": {
+    "send_note": {
+      "name": "Notiz senden",
+      "description": "Zeigt eine Notiz auf dem Home-Bildschirm des Fernsehers.",
+      "fields": {
+        "message": {
+          "name": "Nachricht",
+          "description": "Die Notiz."
+        },
+        "sender": {
+          "name": "Absender",
+          "description": "Von wem sie ist, steht unter der Notiz."
+        },
+        "popup": {
+          "name": "Groß anzeigen",
+          "description": "Zeigt sie auch kurz groß über den ganzen Bildschirm."
+        },
+        "hours": {
+          "name": "Stunden",
+          "description": "Wie lange sie auf Home bleibt."
+        },
+        "keep": {
+          "name": "Auf dem Bildschirm lassen",
+          "description": "Bleibt, bis sie am Fernseher gelöscht wird."
+        }
+      }
+    }
+  }
+}

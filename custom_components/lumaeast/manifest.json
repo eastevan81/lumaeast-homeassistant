@@ -1,0 +1,14 @@
+{
+  "domain": "lumaeast",
+  "name": "LumaEast",
+  "codeowners": ["@eastevan81"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/eastevan81/lumaeast-homeassistant",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/eastevan81/lumaeast-homeassistant/issues",
+  "requirements": [],
+  "version": "1.0.0",
+  "zeroconf": ["_lumaeast._tcp.local."]
+}
