@@ -8,7 +8,7 @@
       },
       "user": {
         "title": "LumaEast hinzufügen",
-        "description": "Gib die Adresse des Fernsehers ein. Schalte am Fernseher zuerst Einstellungen › System › Handy- & Web-Einstellungen › Handy-Link ein.",
+        "description": "Gib die IP-Adresse oder den Namen des Fernsehers ein. Schalte am Fernseher zuerst Einstellungen › System › Handy- & Web-Einstellungen › Handy-Link ein.",
         "data": {
           "host": "Adresse des Fernsehers",
           "port": "Port"
@@ -20,17 +20,34 @@
         "data": {
           "code": "Code"
         }
+      },
+      "reconfigure": {
+        "title": "Adresse des Fernsehers ändern",
+        "description": "Die Verbindung bleibt: Es ist kein neuer Code nötig.",
+        "data": {
+          "host": "Adresse des Fernsehers",
+          "port": "Port"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Fernseher neu verbinden",
+        "description": "Der Fernseher kennt Home Assistant nicht mehr. Fahre fort, dann erscheint am Fernseher ein neuer sechsstelliger Code."
       }
     },
     "error": {
       "cannot_connect": "Der Fernseher antwortet nicht. Ist er an, mit eingeschaltetem Handy-Link?",
       "invalid_code": "Der Code passt nicht. Versuch es noch einmal.",
-      "code_expired": "Der Code ist abgelaufen. Auf dem Fernseher steht jetzt ein neuer."
+      "code_expired": "Der Code ist abgelaufen. Auf dem Fernseher steht jetzt ein neuer.",
+      "unknown_host": "Unter diesem Namen wurde kein Fernseher gefunden. Versuche die IP-Adresse.",
+      "other_tv": "Das ist ein anderer Fernseher, oder er kennt Home Assistant nicht mehr."
     },
     "abort": {
       "already_configured": "Dieser Fernseher ist schon hinzugefügt.",
       "cannot_connect": "Der Fernseher antwortet nicht. Ist er an, mit eingeschaltetem Handy-Link?",
-      "not_lumaeast": "Das ist kein LumaEast-Fernseher."
+      "not_lumaeast": "Das ist kein LumaEast-Fernseher.",
+      "other_tv": "Das ist ein anderer Fernseher, oder er kennt Home Assistant nicht mehr.",
+      "reauth_successful": "Der Fernseher ist wieder verbunden.",
+      "reconfigure_successful": "Die Adresse ist geändert."
     }
   },
   "options": {
@@ -55,7 +72,7 @@
       "fields": {
         "message": {
           "name": "Nachricht",
-          "description": "Die Notiz."
+          "description": "Die Notiz, bis zu 280 Zeichen. Längere werden gekürzt."
         },
         "sender": {
           "name": "Absender",
@@ -74,6 +91,18 @@
           "description": "Bleibt, bis sie am Fernseher gelöscht wird."
         }
       }
+    }
+  },
+  "entity": {
+    "todo": {
+      "notes": {
+        "name": "Notizen"
+      }
+    }
+  },
+  "exceptions": {
+    "notes_not_edited": {
+      "message": "Notizen lassen sich hier löschen oder abhaken, aber nicht ändern."
     }
   }
 }

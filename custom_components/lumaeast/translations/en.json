@@ -8,7 +8,7 @@
       },
       "user": {
         "title": "Add LumaEast",
-        "description": "Enter the TV's address. On the TV, turn on Settings › System › Phone & web settings › Phone link first.",
+        "description": "Enter the TV's IP address or name. On the TV, turn on Settings › System › Phone & web settings › Phone link first.",
         "data": {
           "host": "Address of the TV",
           "port": "Port"
@@ -20,17 +20,34 @@
         "data": {
           "code": "Code"
         }
+      },
+      "reconfigure": {
+        "title": "Change the TV's address",
+        "description": "The connection stays: no new code is needed.",
+        "data": {
+          "host": "Address of the TV",
+          "port": "Port"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Connect the TV again",
+        "description": "The TV no longer knows Home Assistant. Continue, and a new six-digit code appears on the TV."
       }
     },
     "error": {
       "cannot_connect": "The TV did not answer. Is it on, with the phone link on?",
       "invalid_code": "That code does not match. Try again.",
-      "code_expired": "The code ran out. A new one is now on the TV."
+      "code_expired": "The code ran out. A new one is now on the TV.",
+      "unknown_host": "No TV was found under this name. Try its IP address.",
+      "other_tv": "This is another TV, or it no longer knows Home Assistant."
     },
     "abort": {
       "already_configured": "This TV is already added.",
       "cannot_connect": "The TV did not answer. Is it on, with the phone link on?",
-      "not_lumaeast": "This is not a LumaEast TV."
+      "not_lumaeast": "This is not a LumaEast TV.",
+      "other_tv": "This is another TV, or it no longer knows Home Assistant.",
+      "reauth_successful": "The TV is connected again.",
+      "reconfigure_successful": "The address is changed."
     }
   },
   "options": {
@@ -55,7 +72,7 @@
       "fields": {
         "message": {
           "name": "Message",
-          "description": "The note."
+          "description": "The note, up to 280 characters. Longer ones are shortened."
         },
         "sender": {
           "name": "Sender",
@@ -74,6 +91,18 @@
           "description": "Stays until deleted on the TV."
         }
       }
+    }
+  },
+  "entity": {
+    "todo": {
+      "notes": {
+        "name": "Notes"
+      }
+    }
+  },
+  "exceptions": {
+    "notes_not_edited": {
+      "message": "Notes can be deleted or ticked off here, but not changed."
     }
   }
 }

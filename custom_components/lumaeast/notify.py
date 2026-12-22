@@ -8,11 +8,9 @@ from homeassistant.components.notify import NotifyEntity, NotifyEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, entity_platform
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import LumaEastConfigEntry
-from .api import InvalidKey, LumaEastClient, LumaEastError
+from .api import LumaEastError
 from .const import (
     CONF_HOURS,
     CONF_POPUP,
@@ -20,8 +18,10 @@ from .const import (
     DEFAULT_HOURS,
     DEFAULT_POPUP,
     DEFAULT_SENDER,
-    DOMAIN,
+    NOTE_LIMIT,
 )
+from .coordinator import LumaEastConfigEntry
+from .entity import device_info, note_error
 
 
 async def async_setup_entry(
@@ -54,21 +54,12 @@ class LumaEastNotify(NotifyEntity):
     def __init__(self, entry: LumaEastConfigEntry) -> None:
         self._entry = entry
         self._attr_unique_id = entry.unique_id
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
-            name=entry.title,
-            manufacturer="LumaEast",
-            model="webOS launcher",
-        )
-
-    @property
-    def _client(self) -> LumaEastClient:
-        return self._entry.runtime_data
+        self._attr_device_info = device_info(entry)
 
     async def async_send_message(self, message: str, title: str | None = None) -> None:
         """The title, when given, names the sender; else the one set in the options."""
         options = self._entry.options
-        await self.async_send_note(
+        await self._send(
             message=message,
             sender=title or options.get(CONF_SENDER, DEFAULT_SENDER),
             popup=options.get(CONF_POPUP, DEFAULT_POPUP),
@@ -84,20 +75,33 @@ class LumaEastNotify(NotifyEntity):
         keep: bool = False,
     ) -> None:
         """Send note, with each choice for this note only."""
+        await self._send(message, sender, popup, hours, keep)
+        # Home Assistant notes the time itself only for its own notify action.
+        if record := getattr(self, "_async_record_notification", None):
+            record()
+
+    async def _send(
+        self,
+        message: str,
+        sender: str | None = None,
+        popup: bool | None = None,
+        hours: int | None = None,
+        keep: bool = False,
+    ) -> None:
         options = self._entry.options
+        coordinator = self._entry.runtime_data
+        message = message.strip()
+        if len(message) > NOTE_LIMIT:
+            # The start of a long note is better than no note.
+            message = message[: NOTE_LIMIT - 1].rstrip() + "…"
         try:
-            await self._client.send_note(
+            await coordinator.client.send_note(
                 message,
                 sender if sender is not None else options.get(CONF_SENDER, DEFAULT_SENDER),
                 popup=popup if popup is not None else options.get(CONF_POPUP, DEFAULT_POPUP),
                 hours=hours or options.get(CONF_HOURS, DEFAULT_HOURS),
                 keep=keep,
             )
-        except InvalidKey as error:
-            raise HomeAssistantError(
-                "The TV no longer knows Home Assistant. Remove LumaEast and add it again."
-            ) from error
         except LumaEastError as error:
-            raise HomeAssistantError(
-                f"The note could not be sent. Is the TV on, with its phone link on? ({error})"
-            ) from error
+            raise HomeAssistantError(note_error(error)) from error
+        coordinator.refresh_soon()

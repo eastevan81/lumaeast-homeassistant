@@ -2,21 +2,34 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+import socket
 from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-try:
-    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
-except ImportError:  # Home Assistant before 2025.1
-    from homeassistant.components.zeroconf import ZeroconfServiceInfo
-
-from .api import CannotConnect, CodeExpired, InvalidCode, LumaEastClient
+from .api import (
+    CannotConnect,
+    CodeExpired,
+    InvalidCode,
+    InvalidKey,
+    LumaEastClient,
+    LumaEastError,
+    SwitchedOff,
+    TooOld,
+)
 from .const import (
     CONF_CODE,
     CONF_HOURS,
@@ -41,8 +54,17 @@ class LumaEastConfigFlow(ConfigFlow, domain=DOMAIN):
         self._port = DEFAULT_PORT
         self._discovered = False
 
-    def _client(self) -> LumaEastClient:
-        return LumaEastClient(async_get_clientsession(self.hass), self._host, self._port)
+    def _client(self, key: str = "") -> LumaEastClient:
+        return LumaEastClient(async_get_clientsession(self.hass), self._host, self._port, key)
+
+    async def _address(self, host: str) -> str | None:
+        """The TV answers only to its address, so a name typed in is looked up first."""
+        host = host.strip().removeprefix("http://").split("/")[0].split(":")[0]
+        try:
+            found = await self.hass.loop.getaddrinfo(host, None, family=socket.AF_INET)
+        except (OSError, UnicodeError):
+            return None
+        return found[0][4][0] if host and found else None
 
     async def async_step_zeroconf(
         self, discovery_info: ZeroconfServiceInfo
@@ -79,24 +101,79 @@ class LumaEastConfigFlow(ConfigFlow, domain=DOMAIN):
         """Typed in by hand, when the TV was not found."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            self._host = user_input[CONF_HOST].strip()
+            address = await self._address(user_input[CONF_HOST])
             self._port = user_input.get(CONF_PORT, DEFAULT_PORT)
-            try:
-                await self._client().start_pairing()
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
+            if address is None:
+                errors[CONF_HOST] = "unknown_host"
             else:
-                return await self.async_step_pair(started=True)
+                self._host = address
+                try:
+                    await self._client().start_pairing()
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                else:
+                    return await self.async_step_pair(started=True)
+        return self._address_form("user", errors, user_input)
+
+    def _address_form(
+        self, step: str, errors: dict[str, str], typed: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        host = typed[CONF_HOST] if typed else self._host
         return self.async_show_form(
-            step_id="user",
+            step_id=step,
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_HOST, default=self._host): str,
+                    vol.Required(CONF_HOST, default=host): str,
                     vol.Optional(CONF_PORT, default=self._port): int,
                 }
             ),
             errors=errors,
         )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The TV has another address: the same connection, found there."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is None:
+            self._host = entry.data[CONF_HOST]
+            self._port = entry.data[CONF_PORT]
+        else:
+            address = await self._address(user_input[CONF_HOST])
+            self._port = user_input.get(CONF_PORT, DEFAULT_PORT)
+            if address is None:
+                errors[CONF_HOST] = "unknown_host"
+            else:
+                self._host = address
+                try:
+                    await self._client(entry.data[CONF_KEY]).notes()
+                except InvalidKey:
+                    errors["base"] = "other_tv"
+                except (SwitchedOff, TooOld):
+                    # It knows the key, so it is this TV.
+                    pass
+                except LumaEastError:
+                    errors["base"] = "cannot_connect"
+                if not errors:
+                    return self.async_update_reload_and_abort(
+                        entry, data_updates={CONF_HOST: self._host, CONF_PORT: self._port}
+                    )
+        return self._address_form("reconfigure", errors, user_input)
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The TV no longer knows the key."""
+        self._host = entry_data[CONF_HOST]
+        self._port = entry_data[CONF_PORT]
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask before showing a new code on the TV."""
+        if user_input is not None:
+            return await self.async_step_pair()
+        return self.async_show_form(step_id="reauth_confirm")
 
     async def async_step_pair(
         self, user_input: dict[str, Any] | None = None, started: bool = False
@@ -131,6 +208,11 @@ class LumaEastConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_PORT: self._port,
                     CONF_KEY: answer["key"],
                 }
+                if self.source == SOURCE_REAUTH:
+                    self._abort_if_unique_id_mismatch(reason="other_tv")
+                    return self.async_update_reload_and_abort(
+                        self._get_reauth_entry(), data_updates=data
+                    )
                 self._abort_if_unique_id_configured(updates=data)
                 return self.async_create_entry(title=answer.get("name") or "LumaEast", data=data)
         return self.async_show_form(
@@ -146,7 +228,7 @@ class LumaEastConfigFlow(ConfigFlow, domain=DOMAIN):
         return LumaEastOptionsFlow()
 
 
-class LumaEastOptionsFlow(OptionsFlow):
+class LumaEastOptionsFlow(OptionsFlowWithReload):
     """Who notes come from, whether they pop up, how long they stay."""
 
     async def async_step_init(

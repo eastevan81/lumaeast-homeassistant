@@ -2,6 +2,8 @@
 
 DOMAIN = "lumaeast"
 DEFAULT_PORT = 8737
+# The longest note the TV takes.
+NOTE_LIMIT = 280
 
 CONF_KEY = "key"
 CONF_CODE = "code"
